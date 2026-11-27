@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  :root {
+    --font-ui: "BIZ UDPGothic", "Plus Jakarta Sans", "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif;
+    --font-exam-serif: "BIZ UDPMincho", "Shippori Mincho", "Yu Mincho", "游明朝", "MS PMincho", "Hiragino Mincho ProN", serif;
+    --font-exam-gothic: "BIZ UDPGothic", "Yu Gothic", "游ゴシック", "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif;
+    --font-mono: "IBM Plex Mono", "Consolas", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  body {
+    font-family: var(--font-ui);
+    background-color: #F4F6F8;
+    color: #111827;
+  }
+}
+
+.font-exam-serif {
+  font-family: var(--font-exam-serif);
+}
+
+.font-exam-gothic {
+  font-family: var(--font-exam-gothic);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Authentic Japanese Exam KaTeX styling */
+.exam-paper .katex {
+  font-size: 1.06em;
+  color: #000000;
+}
+
+.exam-paper .katex-display {
+  margin: 0.45em 0;
+}
+
+/* Print optimization for clean direct PDF / paper print */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .print-page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+}

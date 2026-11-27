@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数作スタジオ — オフライン確認版（ステップ2）</title>
+  <style>
+    :root {
+      --bg-app: #F4F6F8;
+      --bg-canvas: #E8EDF2;
+      --surface: #FFFFFF;
+      --border: #DCE3EA;
+      --border-strong: #CBD5E1;
+      --ink: #111827;
+      --ink-sub: #4B5563;
+      --ink-muted: #6B7280;
+      --accent: #1E40AF;
+      --accent-hover: #1D4ED8;
+      --accent-soft: #EFF6FF;
+      --answer-red: #DC2626;
+      --ok-green: #059669;
+      --warn-amber: #D97706;
+      --font-ui: "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif;
+      --font-serif: "BIZ UDPMincho", "Yu Mincho", "游明朝", "MS PMincho", "Hiragino Mincho ProN", serif;
+      --font-gothic: "BIZ UDPGothic", "Yu Gothic", "游ゴシック", "Meiryo", sans-serif;
+      --font-mono: "Consolas", "Meiryo", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.02em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-left: 4px;
+    }
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+    .seg {
+      display: inline-flex;
+      background: #F1F5F9;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--ink-sub);
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-family: inherit;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #F8FAFC; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-answer.active {
+      background: #FEF2F2;
+      border-color: #FCA5A5;
+      color: var(--answer-red);
+    }
+
+    /* Main 2-pane studio */
+    .studio {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      height: calc(100vh - 56px);
+      overflow: hidden;
+    }
+
+    /* Left Deck */
+    .deck {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .notice-box {
+      background: var(--accent-soft);
+      border: 1px solid #BFDBFE;
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      color: #1E3A8A;
+      line-height: 1.55;
+    }
+    .notice-box strong { display: block; margin-bottom: 3px; font-size: 13px; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 14px;
+      background: var(--surface);
+    }
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .field { margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      background: #fff;
+    }
+    .field input:focus, .field select:focus {
+      outline: 2px solid #93C5FD;
+      border-color: var(--accent);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Score Meter */
+    .score-bar-wrap {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .score-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .score-ok { color: var(--ok-green); }
+    .score-warn { color: var(--warn-amber); }
+    .progress-track {
+      height: 7px;
+      background: #E2E8F0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--ok-green);
+      transition: width 0.2s ease;
+    }
+    .meta-line {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Section list */
+    .sec-item {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px 11px;
+      margin-bottom: 8px;
+      background: #FAFBFC;
+    }
+    .sec-item:last-child { margin-bottom: 0; }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .q-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 0;
+      border-top: 1px dashed #E5E7EB;
+      font-size: 12.5px;
+    }
+    .q-row-label {
+      color: var(--ink-sub);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .pt-input {
+      width: 52px;
+      padding: 2px 6px;
+      text-align: right;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .mini-dice {
+      border: 1px solid #BFDBFE;
+      background: #EFF6FF;
+      color: var(--accent);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-dice:hover { background: #DBEAFE; }
+
+    /* Right Paper Canvas */
+    .canvas-pane {
+      background: var(--bg-canvas);
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 28px 60px;
+    }
+    .canvas-toolbar {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: var(--ink-sub);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px 6px;
+    }
+    .zoom-controls button {
+      border: none;
+      background: transparent;
+      padding: 3px 8px;
+      cursor: pointer;
+      font-size: 12px;
+      border-radius: 5px;
+      color: var(--ink-sub);
+      font-family: var(--font-mono);
+    }
+    .zoom-controls button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Authentic Exam Papers */
+    .paper-stage {
+      transform-origin: top center;
+      transition: transform 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      align-items: center;
+    }
+    .exam-paper {
+      background: #FFFFFF;
+      color: #111111;
+      font-family: var(--font-serif);
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
+      border: 1px solid #D1D5DB;
+      padding: 18mm 16mm 16mm 16mm;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .exam-paper.layout-a4 {
+      width: 210mm;
+      min-height: 297mm;
+    }
+    .exam-paper.layout-a3 {
+      width: 297mm;
+      min-height: 420mm;
+      padding: 15mm 14mm;
+    }
+
+    /* Cover Page (A4 Entrance-Exam Style) */
+    .cover-sheet {
+      page-break-after: always;
+      break-after: page;
+    }
+    .cover-inner {
+      text-align: center;
+      padding-top: 12mm;
+    }
+    .cover-title {
+      font-family: var(--font-gothic);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin: 0 0 12px 0;
+    }
+    .cover-sub {
+      font-family: var(--font-gothic);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin: 0 0 28px 0;
+    }
+    .cover-subject {
+      font-family: var(--font-gothic);
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: 0.85em;
+      padding-left: 0.85em;
+      margin: 0 0 32px 0;
+    }
+    .cover-student-table {
+      width: 100%;
+      max-width: 148mm;
+      margin: 0 auto 24px auto;
+      border-collapse: collapse;
+      font-family: var(--font-serif);
+      font-size: 14px;
+    }
+    .cover-student-table td {
+      border: 1px solid #111;
+      padding: 9px 10px;
+      height: 38px;
+    }
+    .cover-student-table .lbl {
+      background: #F8FAFC;
+      font-family: var(--font-gothic);
+      font-size: 13px;
+      text-align: center;
+    }
+    .cover-notes-box {
+      width: 100%;
+      max-width: 148mm;
+      margin: 0 auto;
+      border: 1px solid #111;
+      padding: 22px 28px 26px 28px;
+      text-align: left;
+      font-family: var(--font-serif);
+      font-size: 14px;
+      line-height: 1.95;
+    }
+    .cover-notes-heading {
+      text-align: center;
+      letter-spacing: 0.9em;
+      padding-left: 0.9em;
+      font-size: 15px;
+      margin: 0 0 18px 0;
+    }
+    .cover-notes-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .cover-notes-list li {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .cover-notes-list li:last-child { margin-bottom: 0; }
+    .cover-notes-num {
+      font-family: var(--font-gothic);
+      flex-shrink: 0;
+    }
+    .inline-ans-box {
+      display: inline-block;
+      width: 48px;
+      height: 18px;
+      border: 1px solid #111;
+      vertical-align: middle;
+      margin: 0 4px;
+    }
+
+    /* A3 Top Header (Only displayed on A3 2-column layout) */
+    .exam-header-a3 {
+      border-bottom: 2px solid #111;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .exam-header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .exam-school {
+      font-family: var(--font-gothic);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: #333;
+      margin-bottom: 3px;
+    }
+    .exam-title {
+      font-family: var(--font-gothic);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin: 0;
+    }
+    .exam-meta-right {
+      text-align: right;
+      font-size: 11.5px;
+      font-family: var(--font-gothic);
+      line-height: 1.6;
+    }
+    .name-strip {
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 14px;
+      font-size: 12px;
+      font-family: var(--font-gothic);
+    }
+    .name-box {
+      border: 1px solid #222;
+      display: inline-flex;
+      align-items: center;
+      height: 26px;
+    }
+    .name-box span {
+      padding: 0 8px;
+      border-right: 1px solid #222;
+      background: #F8FAFC;
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+    }
+    .name-box .blank-area {
+      border: none;
+      background: transparent;
+      min-width: 48px;
+    }
+    .name-box .blank-name { min-width: 150px; }
+    .name-box .blank-score { min-width: 68px; justify-content: flex-end; color: #555; }
+
+    /* A3 2-column body */
+    .exam-body.cols-2 {
+      column-count: 2;
+      column-gap: 12mm;
+      column-rule: 0.8px solid #9CA3AF;
+    }
+    .exam-section {
+      margin-bottom: 20px;
+      break-inside: avoid-column;
+    }
+    .sec-lead {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 11px;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .sec-bracket {
+      font-family: var(--font-gothic);
+      font-weight: 700;
+      font-size: 14.5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sec-pts {
+      font-family: var(--font-gothic);
+      font-size: 11.5px;
+      color: #444;
+      margin-left: 4px;
+    }
+
+    /* Question item */
+    .q-block {
+      margin: 0 0 14px 16px;
+      break-inside: avoid;
+    }
+    .q-flex {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .layout-a3 .q-flex {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .q-text-col {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
+      line-height: 1.85;
+    }
+    .q-num {
+      font-family: var(--font-serif);
+      margin-right: 6px;
+    }
+    .q-grid-calc {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 20px;
+      margin-left: 16px;
+    }
+    .layout-a3 .q-grid-calc {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    /* PDF-style blank box */
+    .blank-kana {
+      display: inline-block;
+      border: 1px solid #111;
+      padding: 0 9px;
+      margin: 0 3px;
+      font-family: var(--font-gothic);
+      font-size: 12px;
+      line-height: 1.45;
+      background: #fff;
+    }
+
+    /* Diagram wrapper */
+    .diagram-box {
+      flex-shrink: 0;
+      text-align: center;
+    }
+    .diagram-caption {
+      font-family: var(--font-gothic);
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: #111;
+      text-align: left;
+    }
+    .diagram-box svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Frequency & Inverse tables */
+    .exam-table {
+      border-collapse: collapse;
+      font-family: var(--font-gothic);
+      font-size: 11px;
+      margin: 0 auto;
+    }
+    .exam-table th, .exam-table td {
+      border: 1px solid #222;
+      padding: 3px 7px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .exam-table th { background: #F3F4F6; font-weight: 700; }
+    .hatched {
+      background: repeating-linear-gradient(
+        -45deg,
+        #E5E7EB,
+        #E5E7EB 3px,
+        #FFFFFF 3px,
+        #FFFFFF 6px
+      );
+      color: transparent;
+      user-select: none;
+    }
+
+    /* Answer overlay */
+    .ans-overlay {
+      display: none;
+      margin-top: 5px;
+      padding: 5px 9px;
+      border-left: 3px solid var(--answer-red);
+      background: #FEF2F2;
+      color: var(--answer-red);
+      font-family: var(--font-gothic);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .show-answers .ans-overlay { display: block; }
+    .solution-arc { display: none; }
+    .show-answers .solution-arc { display: inline; }
+
+    /* Native MathML tuning */
+    math {
+      font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+      font-size: 1.06em;
+      vertical-align: baseline;
+      line-height: 1;
+    }
+    .empty-sqrt {
+      display: inline-block;
+      width: 1.45em;
+      height: 1.0em;
+      vertical-align: -0.14em;
+      margin: 0 2px;
+    }
+
+    .paper-footer {
+      margin-top: 16px;
+      padding-top: 8px;
+      text-align: center;
+      font-family: var(--font-serif);
+      font-size: 12.5px;
+      color: #222;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Step 3: 4-Piece Sheets (Answer Sheet / Model Answer / Rubric) */
+    .ans-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      border-top: 1px solid #111;
+      border-left: 1px solid #111;
+      margin-bottom: 16px;
+    }
+    .ans-cell {
+      border-right: 1px solid #111;
+      border-bottom: 1px solid #111;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+    }
+    .col-4 { grid-column: span 4; }
+    .col-6 { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+    .ans-cell-head {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 8px;
+      background: #F8FAFC;
+      border-bottom: 1px solid #9CA3AF;
+      font-family: var(--font-gothic);
+      font-size: 11.5px;
+    }
+    .ans-cell-body { min-height: 52px; padding: 8px; }
+    .ans-cell-body.tall { min-height: 150px; }
+    .key-table, .rubric-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
+    .key-table th, .key-table td, .rubric-table th, .rubric-table td {
+      border: 1px solid #111;
+      padding: 6px 9px;
+      vertical-align: top;
+    }
+    .key-table th, .rubric-table th {
+      background: #F3F4F6;
+      font-family: var(--font-gothic);
+      font-size: 11.5px;
+    }
+    .key-ans { color: #B91C1C; font-weight: 700; }
+    .rubric-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+      font-family: var(--font-gothic);
+      font-size: 12.5px;
+    }
+    .rubric-box {
+      border: 1px solid #111;
+      padding: 12px 14px;
+    }
+    .bar-bg { height: 7px; background: #E5E7EB; margin: 4px 0 10px; }
+    .bar-fg-blue { height: 100%; background: #1E40AF; }
+    .bar-fg-green { height: 100%; background: #047857; }
+
+    /* Print optimization */
+    @media print {
+      body { background: #fff; }
+      .topbar, .deck, .canvas-toolbar { display: none !important; }
+      .studio { display: block; height: auto; overflow: visible; }
+      .canvas-pane { padding: 0; background: #fff; overflow: visible; }
+      .paper-stage { transform: none !important; gap: 0; }
+      .exam-paper {
+        box-shadow: none;
+        border: none;
+        margin: 0;
+        width: 100% !important;
+        min-height: 270mm !important;
+        padding: 12mm 14mm !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">数</div>
+    <div>
+      <span class="brand-title">数作スタジオ</span>
+      <span class="brand-sub">オフライン確認見本（ステップ3：4点セット対応）</span>
+    </div>
+  </div>
+  <div class="top-controls">
+    <div class="seg" role="group" aria-label="4点セット切替">
+      <button id="tabPaper" class="active" onclick="setDocTab('paper')">問題用紙</button>
+      <button id="tabAnsSheet" onclick="setDocTab('answer_sheet')">生徒用解答用紙</button>
+      <button id="tabModelKey" onclick="setDocTab('model_answer')">教師用模範解答</button>
+      <button id="tabRubric" onclick="setDocTab('rubric')">観点・配点集計表</button>
+    </div>
+    <div class="seg" role="group" aria-label="用紙レイアウト">
+      <button id="btnA4" class="active" onclick="setLayout('a4')">A4縦</button>
+      <button id="btnA3" onclick="setLayout('a3')">A3縦2段</button>
+    </div>
+    <button id="btnAns" class="btn btn-answer" onclick="toggleAnswers()">解答オーバーレイ</button>
+    <button class="btn" onclick="makeBVersion()">追試B版</button>
+    <button class="btn btn-primary" onclick="window.print()">印刷 / PDF保存</button>
+  </div>
+</header>
+
+<div class="studio">
+  <!-- Left Control Deck -->
+  <aside class="deck">
+    <div class="notice-box">
+      <strong>オフライン確認用の「見本」です</strong>
+      本番のアプリ本体では、大問・小問の追加・削除・並べ替え・自由入力・12種類の図表カスタマイズがすべて自由にできます。ここでは用紙レイアウト（A4表紙＋問題ページ／A3二段組）と印刷仕上がりをご確認ください。
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>合計配点</span>
+        <button id="btnAuto100" class="mini-dice hidden" onclick="autoBalance100()">100点に自動調整</button>
+      </div>
+      <div class="score-bar-wrap">
+        <div><span id="totalScore" class="score-num score-ok">100</span> <span style="color:#6B7280;font-size:13px;">/ 100点</span></div>
+        <span id="scoreBadge" style="font-size:12px;font-weight:700;color:#059669;">配点OK</span>
+      </div>
+      <div class="progress-track"><div id="scoreFill" class="progress-fill" style="width:100%;"></div></div>
+      <div class="meta-line">知識・技能 54点 · 思考・判断・表現 46点 · 全11小問</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">テスト見出し設定</div>
+      <div class="field">
+        <label>テスト名</label>
+        <input id="inTitle" type="text" value="令和8年度 第3回 定期テスト" oninput="syncHeader()" />
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>学校名・学年</label>
+          <input id="inSchool" type="text" value="〇〇市立△△中学校　第3学年" oninput="syncHeader()" />
+        </div>
+        <div class="field">
+          <label>試験時間</label>
+          <input id="inTime" type="text" value="50分" oninput="syncHeader()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>問題構成・配点・数値入れ替え</span>
+      </div>
+
+      <div class="sec-item">
+        <div class="sec-head"><span>【問 1】計算・方程式</span><span id="s1pts">24点</span></div>
+        <div class="q-row">
+          <span class="q-row-label">(1) 正負の数・文字式</span>
+          <button class="mini-dice" onclick="rerollCalc(1)">入れ替え</button>
+          <input class="pt-input" type="number" value="6" min="1" max="30" data-sec="1" oninput="recalcScore()" />
+        </div>
+        <div class="q-row">
+          <span class="q-row-label">(2) 連立方程式</span>
+          <button class="mini-dice" onclick="rerollCalc(2)">入れ替え</button>
+          <input class="pt-input" type="number" value="6" min="1" max="30" data-sec="1" oninput="recalcScore()" />
+        </div>
+        <div class="q-row">
+          <span class="q-row-label">(3) 平方根の計算</span>
+          <button class="mini-dice" onclick="rerollCalc(3)">入れ替え</button>
+          <input class="pt-input" type="number" value="6" min="1" max="30" data-sec="1" oninput="recalcScore()" />
+        </div>
+        <div class="q-row">
+          <span class="q-row-label">(4) 二次方程式</span>
+          <button class="mini-dice" onclick="rerollCalc(4)">入れ替え</button>
+          <input class="pt-input" type="number" value="6" min="1" max="30" data-sec="1" oninput="recalcScore()" />
+        </div>
+      </div>
+
+      <div class="sec-item">
+        <div class="sec-head"><span>【問 2】統計・確率</span><span id="s2pts">24点</span></div>
+        <div class="q-row">
+          <span class="q-row-label">(1) 箱ひげ図（比較・空欄）</span>
+          <button class="mini-dice" onclick="rerollBox()">入れ替え</button>
+          <input class="pt-input" type="number" value="12" min="1" max="30" data-sec="2" oninput="recalcScore()" />
+        </div>
+        <div class="q-row">
+          <span class="q-row-label">(2) 度数分布表（一部消去）</span>
+          <input class="pt-input" type="number" value="12" min="1" max="30" data-sec="2" oninput="recalcScore()" />
+        </div>
+      </div>
+
+      <div class="sec-item">
+        <div class="sec-head"><span>【問 3】関数とグラフ</span><span id="s3pts">26点</span></div>
+        <div class="q-row">
+          <span class="q-row-label">(1) 反比例の表と式</span>
+          <button class="mini-dice" onclick="rerollInverse()">入れ替え</button>
+          <input class="pt-input" type="number" value="10" min="1" max="30" data-sec="3" oninput="recalcScore()" />
+        </div>
+        <div class="q-row">
+          <span class="q-row-label">(2) 二次関数と直線の交点</span>
+          <input class="pt-input" type="number" value="16" min="1" max="30" data-sec="3" oninput="recalcScore()" />
+        </div>
+      </div>
+
+      <div class="sec-item">
+        <div class="sec-head"><span>【問 4】図形・作図・空間図形</span><span id="s4pts">26点</span></div>
+        <div class="q-row">
+          <span class="q-row-label">(1) 平行線と角</span>
+          <button class="mini-dice" onclick="rerollAngle()">入れ替え</button>
+          <input class="pt-input" type="number" value="8" min="1" max="30" data-sec="4" oninput="recalcScore()" />
+        </div>
+        <div class="q-row">
+          <span class="q-row-label">(2) 作図（円の接線）</span>
+          <input class="pt-input" type="number" value="9" min="1" max="30" data-sec="4" oninput="recalcScore()" />
+        </div>
+        <div class="q-row">
+          <span class="q-row-label">(3) 円すいの側面の最短のひも</span>
+          <input class="pt-input" type="number" value="9" min="1" max="30" data-sec="4" oninput="recalcScore()" />
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Live Exam Paper -->
+  <main class="canvas-pane">
+    <div class="canvas-toolbar">
+      <span id="layoutHint">A4縦（210×297mm）· 1枚目：表紙（氏名欄・注意書き） / 2枚目〜：問題用紙のみ</span>
+      <div class="zoom-controls">
+        <span style="padding:0 6px;color:#6B7280;">表示倍率</span>
+        <button onclick="setZoom(0.75, this)">75%</button>
+        <button onclick="setZoom(0.85, this)" class="active">85%</button>
+        <button onclick="setZoom(1.0, this)">100%</button>
+        <button onclick="setZoom(1.15, this)">115%</button>
+      </div>
+    </div>
+
+    <div id="paperStage" class="paper-stage" style="transform: scale(0.85);">
+
+      <!-- PAGE 1: A4 Entrance-Exam Style Cover Sheet -->
+      <article id="coverPaper" class="exam-paper layout-a4 cover-sheet">
+        <div class="cover-inner">
+          <p id="coverTitle" class="cover-title">令和8年度 第3回 定期テスト</p>
+          <p class="cover-sub"><span id="coverSchool">〇〇市立△△中学校　第3学年</span>（試験時間 <span id="coverTime">50分</span>）</p>
+          <h1 class="cover-subject">数学</h1>
+
+          <!-- Cover Page Student Name & Class Fields -->
+          <table class="cover-student-table">
+            <tbody>
+              <tr>
+                <td style="width:14%;text-align:right;">年</td>
+                <td style="width:14%;text-align:right;">組</td>
+                <td style="width:14%;text-align:right;">番</td>
+                <td class="lbl" style="width:15%;">氏　名</td>
+                <td style="width:43%;"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Entrance-Exam Style Boxed Instructions -->
+          <div class="cover-notes-box">
+            <p class="cover-notes-heading">注意</p>
+            <ol class="cover-notes-list">
+              <li>
+                <span class="cover-notes-num">1</span>
+                <span>先生の合図があるまで、問題冊子と解答用紙に手をふれてはいけません。</span>
+              </li>
+              <li>
+                <span class="cover-notes-num">2</span>
+                <span>問題は <strong>【問 1】</strong> から <strong>【問 4】</strong> まであります（満点 <span id="coverTotal">100</span> 点）。</span>
+              </li>
+              <li>
+                <span class="cover-notes-num">3</span>
+                <span>問題冊子とは別に、解答用紙があります。<strong>解答は、すべて解答用紙の<span class="inline-ans-box"></span>の中にかき入れなさい。</strong></span>
+              </li>
+              <li>
+                <span class="cover-notes-num">4</span>
+                <span>分数で答えるときは、指示のない限り、それ以上約分できない分数で答えなさい。また、解答に<svg class="empty-sqrt" viewBox="0 0 24 16" aria-label="ルート"><path d="M 1.5,9.5 L 4.2,9.5 L 7.4,14.5 L 11.4,2.2 L 22.8,2.2" fill="none" stroke="#111" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>を含む場合は、<svg class="empty-sqrt" viewBox="0 0 24 16" aria-label="ルート"><path d="M 1.5,9.5 L 4.2,9.5 L 7.4,14.5 L 11.4,2.2 L 22.8,2.2" fill="none" stroke="#111" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>の中を最も小さい自然数にして答えなさい。</span>
+              </li>
+              <li>
+                <span class="cover-notes-num">5</span>
+                <span>計算をしたり、図をかいたりすることが必要なときは、問題冊子のあいているところを使いなさい。</span>
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        <footer class="paper-footer">― 1 ―</footer>
+      </article>
+
+      <!-- PAGE 2: Main Exam Question Paper (Clean on A4 — No title/name header!) -->
+      <article id="examPaper" class="exam-paper layout-a4">
+        <div>
+          <!-- Header shown ONLY on A3 2-column layout -->
+          <div id="a3Header" class="exam-header-a3 hidden">
+            <div class="exam-header-top">
+              <div>
+                <div id="outSchool" class="exam-school">〇〇市立△△中学校　第3学年</div>
+                <h1 id="outTitle" class="exam-title">令和8年度 第3回 定期テスト</h1>
+              </div>
+              <div class="exam-meta-right">
+                <div>時間：<span id="outTime">50分</span></div>
+                <div>満点：<span id="outTotal">100</span>点</div>
+              </div>
+            </div>
+            <div class="name-strip">
+              <div class="name-box"><span>組</span><span class="blank-area"></span><span>番</span><span class="blank-area"></span></div>
+              <div class="name-box"><span>氏名</span><span class="blank-area blank-name"></span></div>
+              <div class="name-box"><span>得点</span><span class="blank-area blank-score">/ 100</span></div>
+            </div>
+          </div>
+
+          <!-- Body -->
+          <div id="examBody" class="exam-body">
+
+            <!-- 【問 1】 -->
+            <section class="exam-section">
+              <div class="sec-lead">
+                <span class="sec-bracket">【問 1】</span>
+                <div>各問いに答えなさい。<span id="pS1" class="sec-pts">（計24点）</span></div>
+              </div>
+              <div class="q-grid-calc">
+                <div class="q-block" style="margin-left:0;">
+                  <div class="q-text-col">
+                    <span class="q-num">(1)</span>
+                    <span id="q1_1_expr"></span> を計算しなさい。
+                  </div>
+                  <div id="q1_1_ans" class="ans-overlay"></div>
+                </div>
+                <div class="q-block" style="margin-left:0;">
+                  <div class="q-text-col">
+                    <span class="q-num">(2)</span>
+                    連立方程式 <span id="q1_2_expr"></span> を解きなさい。
+                  </div>
+                  <div id="q1_2_ans" class="ans-overlay"></div>
+                </div>
+                <div class="q-block" style="margin-left:0;">
+                  <div class="q-text-col">
+                    <span class="q-num">(3)</span>
+                    <span id="q1_3_expr"></span> を計算しなさい。
+                  </div>
+                  <div id="q1_3_ans" class="ans-overlay"></div>
+                </div>
+                <div class="q-block" style="margin-left:0;">
+                  <div class="q-text-col">
+                    <span class="q-num">(4)</span>
+                    二次方程式 <span id="q1_4_expr"></span> を解きなさい。
+                  </div>
+                  <div id="q1_4_ans" class="ans-overlay"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 【問 2】 -->
+            <section class="exam-section">
+              <div class="sec-lead">
+                <span class="sec-bracket">【問 2】</span>
+                <div>データの活用に関する各問いに答えなさい。<span id="pS2" class="sec-pts">（計24点）</span></div>
+              </div>
+
+              <!-- (1) 箱ひげ図 -->
+              <div class="q-block">
+                <div class="q-flex">
+                  <div class="q-text-col">
+                    <span class="q-num">(1)</span>
+                    右の図1は、A組とB組それぞれ15人の小テストの得点（10点満点）を箱ひげ図に表したものである。A組の四分位範囲は <span class="blank-kana">あ</span> 点であり、中央値がより大きいのは <span class="blank-kana">い</span> 組である。それぞれにあてはまる数や文字を答えなさい。
+                    <div id="boxAns" class="ans-overlay"></div>
+                  </div>
+                  <div class="diagram-box" style="width:245px;">
+                    <div class="diagram-caption">図 1</div>
+                    <div id="boxPlotSvg"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- (2) 度数分布表（一部消去） -->
+              <div class="q-block">
+                <div class="q-flex">
+                  <div class="q-text-col">
+                    <span class="q-num">(2)</span>
+                    右の表1は、生徒40人のハンドボール投げの記録を度数分布表にまとめたものであるが、一部が汚れて見えなくなっている。15m以上20m未満の階級の度数と相対度数をそれぞれ求めなさい。
+                    <div class="ans-overlay">
+                      <strong>答：</strong>度数 <strong>10人</strong>、相対度数 <strong>0.25</strong><br />
+                      <span style="font-size:11px;">解説：合計40人 − (4 + 8 + 12 + 6) = 10人。相対度数は 10 ÷ 40 = 0.25。</span>
+                    </div>
+                  </div>
+                  <div class="diagram-box" style="width:240px;">
+                    <div class="diagram-caption">表 1</div>
+                    <table class="exam-table">
+                      <thead>
+                        <tr><th>階級（m）</th><th>度数（人）</th><th>相対度数</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>5以上〜10未満</td><td>4</td><td>0.10</td></tr>
+                        <tr><td>10 〜 15</td><td>8</td><td>0.20</td></tr>
+                        <tr><td>15 〜 20</td><td class="hatched">10</td><td class="hatched">0.25</td></tr>
+                        <tr><td>20 〜 25</td><td>12</td><td>0.30</td></tr>
+                        <tr><td>25 〜 30</td><td>6</td><td>0.15</td></tr>
+                        <tr style="font-weight:700;"><td>合計</td><td>40</td><td>1.00</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 【問 3】 -->
+            <section class="exam-section">
+              <div class="sec-lead">
+                <span class="sec-bracket">【問 3】</span>
+                <div>関数に関する各問いに答えなさい。<span id="pS3" class="sec-pts">（計26点）</span></div>
+              </div>
+
+              <!-- (1) 反比例の表 -->
+              <div class="q-block">
+                <div class="q-flex">
+                  <div class="q-text-col">
+                    <span class="q-num">(1)</span>
+                    <math><mi>y</mi></math> は <math><mi>x</mi></math> に反比例し、対応する値の一部が右の表2のようになっている。<math><mi>y</mi></math> を <math><mi>x</mi></math> の式で表し、表の <span class="blank-kana">う</span> にあてはまる数を求めなさい。
+                    <div id="invAns" class="ans-overlay"></div>
+                  </div>
+                  <div class="diagram-box" style="width:245px;">
+                    <div class="diagram-caption">表 2</div>
+                    <div id="invTableWrap"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- (2) 二次関数と直線 -->
+              <div class="q-block">
+                <div class="q-flex">
+                  <div class="q-text-col">
+                    <span class="q-num">(2)</span>
+                    右の図2のように、関数 <math><mi>y</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mi>x</mi><mn>2</mn></msup></math> のグラフ上に2点 A, B があり、それぞれの <math><mi>x</mi></math> 座標は <math><mo>-</mo><mn>2</mn><mo>,</mo><mspace width="0.2em"/><mn>4</mn></math> である。このとき、2点 A, B を通る直線の式と、<math><mo>△</mo><mi>OAB</mi></math> の面積を求めなさい。
+                    <div class="ans-overlay">
+                      <strong>答：</strong>直線の式 <math><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mn>4</mn></math>、面積 <strong>12</strong><br />
+                      <span style="font-size:11px;">解説：A(−2, 2), B(4, 8) より傾き 1、切片 4。△OAB = 1/2 × 4 × {4 − (−2)} = 12。</span>
+                    </div>
+                  </div>
+                  <div class="diagram-box" style="width:225px;">
+                    <div class="diagram-caption">図 2</div>
+                    <svg viewBox="0 0 220 205" width="220" height="205">
+                      <g stroke="#E5E7EB" stroke-width="0.8">
+                        <line x1="20" y1="20" x2="20" y2="180"/><line x1="40" y1="20" x2="40" y2="180"/>
+                        <line x1="60" y1="20" x2="60" y2="180"/><line x1="100" y1="20" x2="100" y2="180"/>
+                        <line x1="120" y1="20" x2="120" y2="180"/><line x1="140" y1="20" x2="140" y2="180"/>
+                        <line x1="160" y1="20" x2="160" y2="180"/><line x1="180" y1="20" x2="180" y2="180"/>
+                        <line x1="20" y1="20" x2="200" y2="20"/><line x1="20" y1="40" x2="200" y2="40"/>
+                        <line x1="20" y1="60" x2="200" y2="60"/><line x1="20" y1="80" x2="200" y2="80"/>
+                        <line x1="20" y1="100" x2="200" y2="100"/><line x1="20" y1="120" x2="200" y2="120"/>
+                        <line x1="20" y1="140" x2="200" y2="140"/>
+                      </g>
+                      <line x1="14" y1="160" x2="205" y2="160" stroke="#111" stroke-width="1.3"/>
+                      <polygon points="205,160 198,156.5 198,163.5" fill="#111"/>
+                      <line x1="80" y1="190" x2="80" y2="12" stroke="#111" stroke-width="1.3"/>
+                      <polygon points="80,12 76.5,19 83.5,19" fill="#111"/>
+                      <text x="206" y="164" font-size="12" font-style="italic" font-family="serif">x</text>
+                      <text x="86" y="18" font-size="12" font-style="italic" font-family="serif">y</text>
+                      <text x="68" y="173" font-size="11" font-family="serif">O</text>
+                      <path d="M 10,68 Q 80,252 174,10" fill="none" stroke="#111" stroke-width="1.6"/>
+                      <line x1="16" y1="148" x2="188" y2="19" stroke="#111" stroke-width="1.2"/>
+                      <polygon points="80,160 40,130 160,40" fill="rgba(30,64,175,0.08)" stroke="#111" stroke-width="0.9" stroke-dasharray="3,2"/>
+                      <circle cx="40" cy="130" r="3" fill="#111"/>
+                      <text x="23" y="127" font-size="11.5" font-weight="700" font-family="sans-serif">A</text>
+                      <line x1="40" y1="130" x2="40" y2="160" stroke="#666" stroke-dasharray="2,2" stroke-width="0.9"/>
+                      <text x="32" y="173" font-size="10.5" font-family="sans-serif">-2</text>
+                      <circle cx="160" cy="40" r="3" fill="#111"/>
+                      <text x="166" y="38" font-size="11.5" font-weight="700" font-family="sans-serif">B</text>
+                      <line x1="160" y1="40" x2="160" y2="160" stroke="#666" stroke-dasharray="2,2" stroke-width="0.9"/>
+                      <text x="156" y="173" font-size="10.5" font-family="sans-serif">4</text>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 【問 4】 -->
+            <section class="exam-section">
+              <div class="sec-lead">
+                <span class="sec-bracket">【問 4】</span>
+                <div>図形に関する各問いに答えなさい。<span id="pS4" class="sec-pts">（計26点）</span></div>
+              </div>
+
+              <!-- (1) 平行線と角 -->
+              <div class="q-block">
+                <div class="q-flex">
+                  <div class="q-text-col">
+                    <span class="q-num">(1)</span>
+                    右の図3で、<math><mi>ℓ</mi><mo>∥</mo><mi>m</mi></math> のとき、<math><mo>∠</mo><mi>x</mi></math> の大きさを求めなさい。
+                    <div id="angleAns" class="ans-overlay"></div>
+                  </div>
+                  <div class="diagram-box" style="width:220px;">
+                    <div class="diagram-caption">図 3</div>
+                    <div id="angleSvg"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- (2) 作図 -->
+              <div class="q-block">
+                <div class="q-flex">
+                  <div class="q-text-col">
+                    <span class="q-num">(2)</span>
+                    右の図4のように、円 O の周上に点 P がある。点 P を接点とする円 O の接線を、定規とコンパスを用いて作図しなさい。ただし、作図に用いた線は消さずに残しておくこと。
+                    <div class="ans-overlay">
+                      <strong>答：</strong>右図の青色線（半直線 OP を引き、点 P を通る OP の垂線を作図する）
+                    </div>
+                  </div>
+                  <div class="diagram-box" style="width:210px;">
+                    <div class="diagram-caption">図 4</div>
+                    <svg viewBox="0 0 210 155" width="210" height="155">
+                      <circle cx="85" cy="82" r="46" fill="none" stroke="#111" stroke-width="1.4"/>
+                      <circle cx="85" cy="82" r="2.5" fill="#111"/>
+                      <text x="72" y="86" font-size="12" font-family="sans-serif">O</text>
+                      <circle cx="127" cy="63" r="3" fill="#111"/>
+                      <text x="131" y="55" font-size="12" font-weight="700" font-family="sans-serif">P</text>
+                      <g class="solution-arc">
+                        <line x1="85" y1="82" x2="178" y2="39" stroke="#2563EB" stroke-width="1.2" stroke-dasharray="4,2"/>
+                        <path d="M 107,84 A 26,26 0 0,1 101,64" fill="none" stroke="#2563EB" stroke-width="1"/>
+                        <path d="M 149,40 A 26,26 0 0,1 153,61" fill="none" stroke="#2563EB" stroke-width="1"/>
+                        <path d="M 111,28 A 38,38 0 0,1 124,23" fill="none" stroke="#2563EB" stroke-width="1"/>
+                        <path d="M 108,24 A 38,38 0 0,0 120,33" fill="none" stroke="#2563EB" stroke-width="1"/>
+                        <path d="M 134,104 A 38,38 0 0,1 149,95" fill="none" stroke="#2563EB" stroke-width="1"/>
+                        <path d="M 131,96 A 38,38 0 0,0 144,105" fill="none" stroke="#2563EB" stroke-width="1"/>
+                        <line x1="99" y1="4" x2="155" y2="124" stroke="#DC2626" stroke-width="1.8"/>
+                        <polyline points="118,67 122,76 131,72" fill="none" stroke="#DC2626" stroke-width="1"/>
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- (3) 空間図形（円すいの最短のひも） -->
+              <div class="q-block">
+                <div class="q-flex">
+                  <div class="q-text-col">
+                    <span class="q-num">(3)</span>
+                    右の図5のように、母線の長さが 6 cm、底面の半径が 2 cm の円すいがある。底面の円周上の点 A から側面を1周して点 A に戻るようにひもをぴんと張るとき、ひもの長さが最も短くなるときの長さを求めなさい。
+                    <div class="ans-overlay">
+                      <strong>答：</strong><math><mn>6</mn><msqrt><mn>3</mn></msqrt></math> cm<br />
+                      <span style="font-size:11px;">解説：展開図のおうぎ形の中心角は 360°×(2/6)=120°。頂角120°・等辺6cmの二等辺三角形の底辺は 6√3 cm。</span>
+                    </div>
+                  </div>
+                  <div class="diagram-box" style="width:190px;">
+                    <div class="diagram-caption">図 5</div>
+                    <svg viewBox="0 0 190 155" width="190" height="155">
+                      <path d="M 45,122 A 50,16 0 0,1 145,122" fill="none" stroke="#111" stroke-width="1.1" stroke-dasharray="4,3"/>
+                      <path d="M 45,122 A 50,16 0 0,0 145,122" fill="none" stroke="#111" stroke-width="1.4"/>
+                      <line x1="95" y1="18" x2="45" y2="122" stroke="#111" stroke-width="1.4"/>
+                      <line x1="95" y1="18" x2="145" y2="122" stroke="#111" stroke-width="1.4"/>
+                      <line x1="95" y1="122" x2="145" y2="122" stroke="#555" stroke-width="1" stroke-dasharray="3,2"/>
+                      <circle cx="95" cy="122" r="2" fill="#111"/>
+                      <path d="M 45,122 Q 95,92 128,87" fill="none" stroke="#1E40AF" stroke-width="1.5"/>
+                      <path d="M 128,87 Q 86,78 45,122" fill="none" stroke="#1E40AF" stroke-width="1.2" stroke-dasharray="4,3"/>
+                      <circle cx="45" cy="122" r="2.8" fill="#111"/>
+                      <text x="31" y="128" font-size="12" font-weight="700" font-family="sans-serif">A</text>
+                      <text x="90" y="13" font-size="12" font-family="sans-serif">O</text>
+                      <text x="128" y="65" font-size="11" font-family="sans-serif">6 cm</text>
+                      <text x="108" y="117" font-size="11" font-family="sans-serif">2 cm</text>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+
+        <footer id="questionPageNum" class="paper-footer">― 2 ―</footer>
+      </article>
+
+      <!-- TAB 2: 生徒用解答用紙 -->
+      <article id="answerSheetPaper" class="exam-paper layout-a4 hidden">
+        <div>
+          <div class="exam-header-a3" style="display:block;">
+            <div class="exam-header-top">
+              <div>
+                <div id="asSchool" class="exam-school">〇〇市立△△中学校　第3学年</div>
+                <h1 class="exam-title"><span id="asTitle">令和8年度 第3回 定期テスト</span>　解答用紙</h1>
+              </div>
+              <div class="name-strip" style="margin-top:0;">
+                <div class="name-box"><span>組</span><span class="blank-area"></span><span>番</span><span class="blank-area"></span></div>
+                <div class="name-box"><span>氏名</span><span class="blank-area blank-name"></span></div>
+                <div class="name-box"><span>得点</span><span class="blank-area blank-score">/ <span id="asTotal">100</span></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-lead"><span class="sec-bracket">【問 1】</span></div>
+          <div class="ans-grid">
+            <div class="ans-cell col-4"><div class="ans-cell-head"><strong>(1)</strong><span id="as_p0">6点</span></div><div class="ans-cell-body"></div></div>
+            <div class="ans-cell col-4"><div class="ans-cell-head"><strong>(2)</strong><span id="as_p1">6点</span></div><div class="ans-cell-body" style="display:flex;align-items:flex-end;justify-content:flex-end;font-size:12px;color:#555;">x =　　　, y =　　　</div></div>
+            <div class="ans-cell col-4"><div class="ans-cell-head"><strong>(3)</strong><span id="as_p2">6点</span></div><div class="ans-cell-body"></div></div>
+            <div class="ans-cell col-6"><div class="ans-cell-head"><strong>(4)</strong><span id="as_p3">6点</span></div><div class="ans-cell-body"></div></div>
+            <div class="ans-cell col-6" style="background:#FAFAFA;"></div>
+          </div>
+
+          <div class="sec-lead"><span class="sec-bracket">【問 2】</span></div>
+          <div class="ans-grid">
+            <div class="ans-cell col-6"><div class="ans-cell-head"><strong>(1)</strong><span id="as_p4">12点</span></div><div class="ans-cell-body" style="font-size:12px;color:#444;">あ：　　　　　い：</div></div>
+            <div class="ans-cell col-6"><div class="ans-cell-head"><strong>(2)</strong><span id="as_p5">12点</span></div><div class="ans-cell-body" style="font-size:12px;color:#444;">度数：　　　人　　相対度数：</div></div>
+          </div>
+
+          <div class="sec-lead"><span class="sec-bracket">【問 3】</span></div>
+          <div class="ans-grid">
+            <div class="ans-cell col-6"><div class="ans-cell-head"><strong>(1)</strong><span id="as_p6">10点</span></div><div class="ans-cell-body" style="font-size:12px;color:#444;">式：　　　　　う：</div></div>
+            <div class="ans-cell col-6"><div class="ans-cell-head"><strong>(2)</strong><span id="as_p7">16点</span></div><div class="ans-cell-body" style="font-size:12px;color:#444;">式：　　　　　面積：</div></div>
+          </div>
+
+          <div class="sec-lead"><span class="sec-bracket">【問 4】</span></div>
+          <div class="ans-grid">
+            <div class="ans-cell col-6"><div class="ans-cell-head"><strong>(1)</strong><span id="as_p8">8点</span></div><div class="ans-cell-body"></div></div>
+            <div class="ans-cell col-6"><div class="ans-cell-head"><strong>(3)</strong><span id="as_p10">9点</span></div><div class="ans-cell-body"></div></div>
+            <div class="ans-cell col-12">
+              <div class="ans-cell-head"><strong>(2) 作図解答欄（作図に用いた線は消さないこと）</strong><span id="as_p9">9点</span></div>
+              <div class="ans-cell-body tall" style="display:flex;align-items:center;justify-content:center;">
+                <svg viewBox="0 0 210 150" width="195" height="140">
+                  <circle cx="85" cy="78" r="44" fill="none" stroke="#111" stroke-width="1.3"/>
+                  <circle cx="85" cy="78" r="2.5" fill="#111"/>
+                  <text x="72" y="82" font-size="12" font-family="sans-serif">O</text>
+                  <circle cx="125" cy="60" r="3" fill="#111"/>
+                  <text x="130" y="53" font-size="12" font-weight="700" font-family="sans-serif">P</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="paper-footer">生徒用解答用紙</footer>
+      </article>
+
+      <!-- TAB 3: 教師用模範解答 -->
+      <article id="modelAnswerPaper" class="exam-paper layout-a4 hidden">
+        <div>
+          <div class="exam-header-a3" style="display:block;">
+            <div class="exam-header-top">
+              <div>
+                <div id="maSchool" class="exam-school">〇〇市立△△中学校　第3学年（教師用）</div>
+                <h1 class="exam-title"><span id="maTitle">令和8年度 第3回 定期テスト</span>　模範解答・解説</h1>
+              </div>
+              <div class="exam-meta-right">満点：<span id="maTotal">100</span>点</div>
+            </div>
+          </div>
+          <div id="modelAnswerTableWrap"></div>
+        </div>
+        <footer class="paper-footer">教師用模範解答・解説</footer>
+      </article>
+
+      <!-- TAB 4: 観点・配点集計表 -->
+      <article id="rubricPaper" class="exam-paper layout-a4 hidden">
+        <div>
+          <div class="exam-header-a3" style="display:block;">
+            <div class="exam-header-top">
+              <div>
+                <div id="rbSchool" class="exam-school">〇〇市立△△中学校　第3学年</div>
+                <h1 class="exam-title"><span id="rbTitle">令和8年度 第3回 定期テスト</span>　観点別配点集計表</h1>
+              </div>
+              <div class="exam-meta-right">合計：<span id="rbTotal">100</span>点（全11問）</div>
+            </div>
+          </div>
+          <div id="rubricContentWrap"></div>
+        </div>
+        <footer class="paper-footer">観点別配点・出題集計表</footer>
+      </article>
+
+    </div>
+  </main>
+</div>
+
+<script>
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  let currentDocTab = 'paper';
+  let currentLayout = 'a4';
+
+  function setDocTab(tab) {
+    currentDocTab = tab;
+    ['tabPaper', 'tabAnsSheet', 'tabModelKey', 'tabRubric'].forEach((id, idx) => {
+      const names = ['paper', 'answer_sheet', 'model_answer', 'rubric'];
+      document.getElementById(id).classList.toggle('active', names[idx] === tab);
+    });
+    const cover = document.getElementById('coverPaper');
+    const paper = document.getElementById('examPaper');
+    const asPaper = document.getElementById('answerSheetPaper');
+    const maPaper = document.getElementById('modelAnswerPaper');
+    const rbPaper = document.getElementById('rubricPaper');
+
+    cover.classList.toggle('hidden', !(tab === 'paper' && currentLayout === 'a4'));
+    paper.classList.toggle('hidden', tab !== 'paper');
+    asPaper.classList.toggle('hidden', tab !== 'answer_sheet');
+    maPaper.classList.toggle('hidden', tab !== 'model_answer');
+    rbPaper.classList.toggle('hidden', tab !== 'rubric');
+
+    if (tab === 'model_answer') renderModelAnswerSheet();
+    if (tab === 'rubric') renderRubricSheet();
+  }
+
+  function setLayout(mode) {
+    currentLayout = mode;
+    const cover = document.getElementById('coverPaper');
+    const paper = document.getElementById('examPaper');
+    const a3Header = document.getElementById('a3Header');
+    const body = document.getElementById('examBody');
+    const hint = document.getElementById('layoutHint');
+    const pageNum = document.getElementById('questionPageNum');
+    document.getElementById('btnA4').classList.toggle('active', mode === 'a4');
+    document.getElementById('btnA3').classList.toggle('active', mode === 'a3');
+    if (mode === 'a3') {
+      cover.classList.add('hidden');
+      a3Header.classList.remove('hidden');
+      paper.classList.remove('layout-a4');
+      paper.classList.add('layout-a3');
+      body.classList.add('cols-2');
+      pageNum.textContent = '― 1 ―';
+      hint.textContent = 'A3縦（297×420mm）· 定期テスト向け二段組（用紙上部にテスト名・氏名欄）';
+    } else {
+      if (currentDocTab === 'paper') cover.classList.remove('hidden');
+      a3Header.classList.add('hidden');
+      paper.classList.remove('layout-a3');
+      paper.classList.add('layout-a4');
+      body.classList.remove('cols-2');
+      pageNum.textContent = '― 2 ―';
+      hint.textContent = 'A4縦（210×297mm）· 1枚目：表紙（氏名欄・注意書き） / 2枚目〜：問題用紙のみ';
+    }
+  }
+
+  function toggleAnswers() {
+    const paper = document.getElementById('examPaper');
+    const btn = document.getElementById('btnAns');
+    const on = paper.classList.toggle('show-answers');
+    btn.classList.toggle('active', on);
+    btn.textContent = on ? '解答オーバーレイON' : '解答オーバーレイ';
+  }
+
+  function setZoom(scale, el) {
+    document.getElementById('paperStage').style.transform = 'scale(' + scale + ')';
+    document.querySelectorAll('.zoom-controls button').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function syncHeader() {
+    const t = document.getElementById('inTitle').value;
+    const s = document.getElementById('inSchool').value;
+    const tm = document.getElementById('inTime').value;
+    ['coverTitle', 'outTitle', 'asTitle', 'maTitle', 'rbTitle'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.textContent = t;
+    });
+    ['coverSchool', 'outSchool', 'asSchool', 'rbSchool'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.textContent = s;
+    });
+    const maS = document.getElementById('maSchool');
+    if (maS) maS.textContent = s + '（教師用）';
+    document.getElementById('coverTime').textContent = tm;
+    document.getElementById('outTime').textContent = tm;
+  }
+
+  const Q_META = [
+    { sec: 1, no: '(1)', grade: '中1', unit: '正負の数・文字式', cat: '知識・技能', diff: '基礎' },
+    { sec: 1, no: '(2)', grade: '中2', unit: '連立方程式', cat: '知識・技能', diff: '標準' },
+    { sec: 1, no: '(3)', grade: '中3', unit: '平方根', cat: '知識・技能', diff: '標準' },
+    { sec: 1, no: '(4)', grade: '中3', unit: '二次方程式', cat: '知識・技能', diff: '標準' },
+    { sec: 2, no: '(1)', grade: '中2', unit: '箱ひげ図', cat: '思考・判断・表現', diff: '標準' },
+    { sec: 2, no: '(2)', grade: '中1', unit: '度数分布表', cat: '知識・技能', diff: '標準' },
+    { sec: 3, no: '(1)', grade: '中1', unit: '反比例', cat: '知識・技能', diff: '基礎' },
+    { sec: 3, no: '(2)', grade: '中3', unit: '関数 y=ax²', cat: '思考・判断・表現', diff: '応用' },
+    { sec: 4, no: '(1)', grade: '中2', unit: '平行線と角', cat: '知識・技能', diff: '基礎' },
+    { sec: 4, no: '(2)', grade: '中1', unit: '平面図形（作図）', cat: '思考・判断・表現', diff: '標準' },
+    { sec: 4, no: '(3)', grade: '中3', unit: '空間図形・三平方', cat: '思考・判断・表現', diff: '応用' },
+  ];
+
+  function recalcScore() {
+    const inputs = document.querySelectorAll('.pt-input');
+    const secSums = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let total = 0;
+    inputs.forEach((inp, idx) => {
+      const v = Math.max(0, parseInt(inp.value, 10) || 0);
+      secSums[inp.dataset.sec] += v;
+      total += v;
+      const asP = document.getElementById('as_p' + idx);
+      if (asP) asP.textContent = v + '点';
+    });
+    for (let s = 1; s <= 4; s++) {
+      document.getElementById('s' + s + 'pts').textContent = secSums[s] + '点';
+      document.getElementById('pS' + s).textContent = '（計' + secSums[s] + '点）';
+    }
+    const numEl = document.getElementById('totalScore');
+    const badgeEl = document.getElementById('scoreBadge');
+    const fillEl = document.getElementById('scoreFill');
+    const btn100 = document.getElementById('btnAuto100');
+    numEl.textContent = total;
+    ['outTotal', 'coverTotal', 'asTotal', 'maTotal', 'rbTotal'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.textContent = total;
+    });
+    fillEl.style.width = Math.min(100, total) + '%';
+    btn100.classList.toggle('hidden', total === 100);
+    if (total === 100) {
+      numEl.className = 'score-num score-ok';
+      badgeEl.textContent = '配点OK';
+      badgeEl.style.color = '#059669';
+      fillEl.style.background = '#059669';
+    } else {
+      numEl.className = 'score-num score-warn';
+      badgeEl.textContent = total > 100 ? (total - 100) + '点オーバー' : 'あと' + (100 - total) + '点';
+      badgeEl.style.color = '#D97706';
+      fillEl.style.background = '#D97706';
+    }
+    if (currentDocTab === 'model_answer') renderModelAnswerSheet();
+    if (currentDocTab === 'rubric') renderRubricSheet();
+  }
+
+  function autoBalance100() {
+    const inputs = Array.from(document.querySelectorAll('.pt-input'));
+    const cur = inputs.map(i => Math.max(1, parseInt(i.value, 10) || 4));
+    const sum = cur.reduce((a, b) => a + b, 0);
+    const scaled = cur.map(v => Math.max(2, Math.round((v / sum) * 100)));
+    let diff = 100 - scaled.reduce((a, b) => a + b, 0);
+    let idx = scaled.length - 1;
+    while (diff !== 0) {
+      if (diff > 0) { scaled[idx]++; diff--; }
+      else if (scaled[idx] > 2) { scaled[idx]--; diff++; }
+      idx = (idx - 1 + scaled.length) % scaled.length;
+    }
+    inputs.forEach((inp, i) => { inp.value = scaled[i]; });
+    recalcScore();
+  }
+
+  function makeBVersion() {
+    const inp = document.getElementById('inTitle');
+    if (!inp.value.includes('B版')) inp.value = inp.value + '（B版・追試用）';
+    syncHeader();
+    rerollAll();
+  }
+
+  function renderModelAnswerSheet() {
+    const pts = Array.from(document.querySelectorAll('.pt-input')).map(i => parseInt(i.value, 10) || 0);
+    const ansIds = ['q1_1_ans', 'q1_2_ans', 'q1_3_ans', 'q1_4_ans', 'boxAns', null, 'invAns', null, 'angleAns', null, null];
+    const staticAns = {
+      5: '<strong>答：度数 10人、相対度数 0.25</strong>（40 − (4+8+12+6) = 10人）',
+      7: '<strong>答：直線の式 y = x + 4、面積 12</strong>（A(−2,2), B(4,8) より）',
+      9: '<strong>答：半直線 OP を延長し、点 P を通る OP の垂線を作図する</strong>（青線＝コンパス弧、赤線＝接線）',
+      10: '<strong>答：6√3 cm</strong>（展開図の中心角 120°、頂角120°の二等辺三角形の底辺）',
+    };
+    const rows = Q_META.map((m, idx) => {
+      const html = ansIds[idx] ? document.getElementById(ansIds[idx]).innerHTML : staticAns[idx];
+      return `<tr>
+        <td style="text-align:center;font-weight:700;">問${m.sec} ${m.no}</td>
+        <td>${html}</td>
+        <td style="text-align:center;white-space:nowrap;"><strong>${pts[idx]}点</strong><br/><span style="font-size:10.5px;color:#555;">${m.cat}</span></td>
+      </tr>`;
+    }).join('');
+    document.getElementById('modelAnswerTableWrap').innerHTML = `
+      <table class="key-table">
+        <thead><tr><th style="width:78px;">番号</th><th>模範解答・解説</th><th style="width:104px;">配点・観点</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function renderRubricSheet() {
+    const pts = Array.from(document.querySelectorAll('.pt-input')).map(i => parseInt(i.value, 10) || 0);
+    let total = 0, know = 0, think = 0, basic = 0, std = 0, adv = 0;
+    Q_META.forEach((m, i) => {
+      const p = pts[i]; total += p;
+      if (m.cat === '知識・技能') know += p; else think += p;
+      if (m.diff === '基礎') basic += p; else if (m.diff === '標準') std += p; else adv += p;
+    });
+    const pct = v => total > 0 ? Math.round((v / total) * 100) : 0;
+    const rows = Q_META.map((m, i) => `
+      <tr>
+        <td style="text-align:center;">【問 ${m.sec}】${m.no}</td>
+        <td style="text-align:center;">${m.grade}</td>
+        <td>${m.unit}</td>
+        <td style="text-align:center;">${m.cat}</td>
+        <td style="text-align:center;">${m.diff}</td>
+        <td style="text-align:right;font-weight:700;">${pts[i]}点</td>
+      </tr>
+    `).join('');
+    document.getElementById('rubricContentWrap').innerHTML = `
+      <div class="rubric-cards">
+        <div class="rubric-box">
+          <div style="font-weight:700;margin-bottom:8px;">評価の観点別 配点内訳</div>
+          <div style="display:flex;justify-content:space-between;"><span>知識・技能</span><strong>${know}点（${pct(know)}%）</strong></div>
+          <div class="bar-bg"><div class="bar-fg-blue" style="width:${pct(know)}%;"></div></div>
+          <div style="display:flex;justify-content:space-between;"><span>思考・判断・表現</span><strong>${think}点（${pct(think)}%）</strong></div>
+          <div class="bar-bg"><div class="bar-fg-green" style="width:${pct(think)}%;"></div></div>
+        </div>
+        <div class="rubric-box">
+          <div style="font-weight:700;margin-bottom:8px;">難易度別 配点バランス</div>
+          <div>基礎：<strong>${basic}点</strong>（${pct(basic)}%）</div>
+          <div style="margin:6px 0;">標準：<strong>${std}点</strong>（${pct(std)}%）</div>
+          <div>応用：<strong>${adv}点</strong>（${pct(adv)}%）</div>
+        </div>
+      </div>
+      <table class="rubric-table">
+        <thead><tr><th>番号</th><th>学年</th><th>単元</th><th>評価の観点</th><th>難易度</th><th>配点</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function rerollCalc(num) {
+    if (num === 1) {
+      const a = rand(2, 6), b = rand(2, 5), c = rand(1, 5);
+      const ans = a - b * (-c);
+      document.getElementById('q1_1_expr').innerHTML =
+        `<math><mn>${a}</mn><mo>-</mo><mn>${b}</mn><mo>×</mo><mo>(</mo><mo>-</mo><mn>${c}</mn><mo>)</mo></math>`;
+      document.getElementById('q1_1_ans').innerHTML =
+        `<strong>答：${ans}</strong>（${a} + ${b * c} = ${ans}）`;
+    } else if (num === 2) {
+      const x = rand(1, 5), y = rand(-3, 4);
+      const a = rand(2, 3), b = rand(1, 2);
+      const c1 = a * x + y;
+      const c2 = x - b * y;
+      const bStr = b === 1 ? '' : `<mn>${b}</mn>`;
+      document.getElementById('q1_2_expr').innerHTML =
+        `<math><mrow><mo>{</mo><mtable columnalign="left"><mtr><mtd><mn>${a}</mn><mi>x</mi><mo>+</mo><mi>y</mi><mo>=</mo><mn>${c1}</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>-</mo>${bStr}<mi>y</mi><mo>=</mo><mn>${c2}</mn></mtd></mtr></mtable></mrow></math>`;
+      document.getElementById('q1_2_ans').innerHTML =
+        `<strong>答：x = ${x}, y = ${y}</strong>`;
+    } else if (num === 3) {
+      const r = pick([2, 3, 5]);
+      const k1 = rand(2, 5), k2 = rand(1, k1 - 1);
+      const n1 = k1 * k1 * r, n2 = k2 * k2 * r;
+      const diff = k1 - k2;
+      const ansHtml = diff === 1 ? `<math><msqrt><mn>${r}</mn></msqrt></math>` : `<math><mn>${diff}</mn><msqrt><mn>${r}</mn></msqrt></math>`;
+      document.getElementById('q1_3_expr').innerHTML =
+        `<math><msqrt><mn>${n1}</mn></msqrt><mo>-</mo><msqrt><mn>${n2}</mn></msqrt></math>`;
+      document.getElementById('q1_3_ans').innerHTML =
+        `<strong>答：</strong>${ansHtml}（${k1}√${r} − ${k2}√${r}）`;
+    } else if (num === 4) {
+      const p = rand(1, 5), q = rand(2, 6);
+      const b = q - p, c = -p * q;
+      const bTerm = b === 0 ? '' : (b > 0 ? `<mo>+</mo>${b === 1 ? '' : `<mn>${b}</mn>`}<mi>x</mi>` : `<mo>-</mo>${Math.abs(b) === 1 ? '' : `<mn>${Math.abs(b)}</mn>`}<mi>x</mi>`);
+      document.getElementById('q1_4_expr').innerHTML =
+        `<math><msup><mi>x</mi><mn>2</mn></msup>${bTerm}<mo>-</mo><mn>${Math.abs(c)}</mn><mo>=</mo><mn>0</mn></math>`;
+      document.getElementById('q1_4_ans').innerHTML =
+        `<strong>答：x = ${p}, −${q}</strong>（(x − ${p})(x + ${q}) = 0）`;
+    }
+  }
+
+  function rerollBox() {
+    const aMin = rand(1, 2), aQ1 = aMin + rand(1, 2), aMed = aQ1 + rand(1, 2), aQ3 = aMed + rand(1, 2), aMax = Math.min(10, aQ3 + rand(1, 2));
+    const bMin = rand(2, 3), bQ1 = bMin + rand(1, 2), bMed = Math.min(8, Math.max(aMed + 1, bQ1 + 1)), bQ3 = Math.min(9, bMed + rand(1, 2)), bMax = 10;
+    const x = v => 35 + v * 19;
+    const drawRow = (y, label, d) => `
+      <text x="6" y="${y + 4}" font-size="11" font-weight="700" font-family="sans-serif">${label}</text>
+      <line x1="${x(d[0])}" y1="${y}" x2="${x(d[1])}" y2="${y}" stroke="#111" stroke-width="1.2"/>
+      <line x1="${x(d[3])}" y1="${y}" x2="${x(d[4])}" y2="${y}" stroke="#111" stroke-width="1.2"/>
+      <line x1="${x(d[0])}" y1="${y - 6}" x2="${x(d[0])}" y2="${y + 6}" stroke="#111" stroke-width="1.3"/>
+      <line x1="${x(d[4])}" y1="${y - 6}" x2="${x(d[4])}" y2="${y + 6}" stroke="#111" stroke-width="1.3"/>
+      <rect x="${x(d[1])}" y="${y - 9}" width="${x(d[3]) - x(d[1])}" height="18" fill="#F8FAFC" stroke="#111" stroke-width="1.3"/>
+      <line x1="${x(d[2])}" y1="${y - 9}" x2="${x(d[2])}" y2="${y + 9}" stroke="#111" stroke-width="2"/>
+    `;
+    let ticks = '';
+    for (let i = 0; i <= 10; i++) {
+      ticks += `<line x1="${x(i)}" y1="12" x2="${x(i)}" y2="86" stroke="#E5E7EB" stroke-width="0.8"/>`;
+      if (i % 2 === 0) {
+        ticks += `<line x1="${x(i)}" y1="86" x2="${x(i)}" y2="91" stroke="#111" stroke-width="1"/>
+                  <text x="${x(i)}" y="102" text-anchor="middle" font-size="10" font-family="sans-serif">${i}</text>`;
+      }
+    }
+    document.getElementById('boxPlotSvg').innerHTML = `
+      <svg viewBox="0 0 245 112" width="245" height="112">
+        ${ticks}
+        <line x1="35" y1="86" x2="230" y2="86" stroke="#111" stroke-width="1.2"/>
+        ${drawRow(32, 'A組', [aMin, aQ1, aMed, aQ3, aMax])}
+        ${drawRow(66, 'B組', [bMin, bQ1, bMed, bQ3, bMax])}
+        <text x="235" y="102" font-size="9.5" font-family="sans-serif">(点)</text>
+      </svg>
+    `;
+    const iqr = aQ3 - aQ1;
+    const higher = bMed > aMed ? 'B' : 'A';
+    document.getElementById('boxAns').innerHTML =
+      `<strong>答：</strong>あ <strong>${iqr}</strong>、い <strong>${higher}</strong><br /><span style="font-size:11px;">解説：A組の四分位範囲 = ${aQ3} − ${aQ1} = ${iqr}点。中央値は A組 ${aMed}点、B組 ${bMed}点。</span>`;
+  }
+
+  function rerollInverse() {
+    const a = pick([12, 18, 24, -12, -18, -24]);
+    const xs = [-6, -3, -2, 2, 3, 6];
+    const ys = xs.map(v => a / v);
+    document.getElementById('invTableWrap').innerHTML = `
+      <table class="exam-table">
+        <tr><th>x</th>${xs.map(v => `<td>${v}</td>`).join('')}</tr>
+        <tr><th>y</th>${ys.map((v, i) => i === 4 ? `<td><span class="blank-kana" style="padding:0 5px;font-size:10.5px;">う</span></td>` : `<td>${v}</td>`).join('')}</tr>
+      </table>
+    `;
+    const sign = a < 0 ? '<mo>-</mo>' : '';
+    document.getElementById('invAns').innerHTML =
+      `<strong>答：</strong><math><mi>y</mi><mo>=</mo>${sign}<mfrac><mn>${Math.abs(a)}</mn><mi>x</mi></mfrac></math>、う = <strong>${ys[4]}</strong><br /><span style="font-size:11px;">解説：反比例の比例定数 a = xy = (${xs[1]})×(${ys[1]}) = ${a}。x = 3 のとき y = ${a} ÷ 3 = ${ys[4]}。</span>`;
+  }
+
+  function rerollAngle() {
+    const top = pick([32, 36, 40, 44, 48]);
+    const bot = pick([28, 34, 38, 42, 46]);
+    const xAns = top + bot;
+    document.getElementById('angleSvg').innerHTML = `
+      <svg viewBox="0 0 220 118" width="220" height="118">
+        <line x1="15" y1="24" x2="205" y2="24" stroke="#111" stroke-width="1.4"/>
+        <line x1="15" y1="96" x2="205" y2="96" stroke="#111" stroke-width="1.4"/>
+        <text x="6" y="28" font-size="12" font-style="italic" font-family="serif">ℓ</text>
+        <text x="5" y="100" font-size="12" font-style="italic" font-family="serif">m</text>
+        <polyline points="175,20 182,24 175,28" fill="none" stroke="#111" stroke-width="1.1"/>
+        <polyline points="175,92 182,96 175,100" fill="none" stroke="#111" stroke-width="1.1"/>
+        <polyline points="72,24 128,58 64,96" fill="none" stroke="#111" stroke-width="1.5"/>
+        <path d="M 96,24 A 24,24 0 0,1 91,36" fill="none" stroke="#111" stroke-width="1"/>
+        <text x="98" y="39" font-size="11" font-family="sans-serif">${top}°</text>
+        <path d="M 88,96 A 24,24 0 0,0 84,84" fill="none" stroke="#111" stroke-width="1"/>
+        <text x="90" y="90" font-size="11" font-family="sans-serif">${bot}°</text>
+        <path d="M 108,46 A 22,22 0 0,0 109,69" fill="none" stroke="#1E40AF" stroke-width="1.3"/>
+        <text x="92" y="62" font-size="12" font-style="italic" font-weight="700" fill="#1E40AF" font-family="serif">x</text>
+      </svg>
+    `;
+    document.getElementById('angleAns').innerHTML =
+      `<strong>答：∠x = ${xAns}°</strong><br /><span style="font-size:11px;">解説：折れ曲がる点を通る ℓ, m に平行な補助線を引くと、錯角より ${top}° + ${bot}° = ${xAns}°。</span>`;
+  }
+
+  function rerollAll() {
+    rerollCalc(1); rerollCalc(2); rerollCalc(3); rerollCalc(4);
+    rerollBox(); rerollInverse(); rerollAngle();
+    if (currentDocTab === 'model_answer') renderModelAnswerSheet();
+  }
+
+  rerollAll();
+  recalcScore();
+</script>
+</body>
+</html>

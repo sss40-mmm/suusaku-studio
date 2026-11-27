@@ -1,0 +1,248 @@
+{
+  "entities": {
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Private profile document for a signed-in math teacher stored exclusively under /users/{userId} for PII isolation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the teacher"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Teacher display name shown on shared questions"
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional school name"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Teacher email address (owner-private PII)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update"
+        }
+      },
+      "required": ["uid", "displayName", "schoolName", "email", "createdAt", "updatedAt"]
+    },
+    "PrivateTest": {
+      "title": "PrivateTest",
+      "description": "Owner-only cloud backup of a teacher's TestDocument using native Firestore maps and lists.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Test document identifier"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner teacher UID"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Exam title"
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Exam subtitle"
+        },
+        "grade": {
+          "type": "integer",
+          "enum": [1, 2, 3],
+          "description": "Junior high grade level (1, 2, or 3)"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Exam duration in minutes"
+        },
+        "layout": {
+          "type": "string",
+          "enum": ["A4_PORTRAIT", "A3_PORTRAIT"],
+          "description": "Paper layout format"
+        },
+        "includeCoverPage": {
+          "type": "boolean",
+          "description": "Whether A4 cover page is enabled"
+        },
+        "showStudentHeader": {
+          "type": "boolean",
+          "description": "Whether A3 student header is enabled"
+        },
+        "sections": {
+          "type": "array",
+          "description": "Native list of test sections and questions (bounded to <= 20 sections)"
+        },
+        "questionCount": {
+          "type": "integer",
+          "description": "Total number of sub-questions"
+        },
+        "totalPoints": {
+          "type": "integer",
+          "description": "Sum of question points"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when first synced"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "title",
+        "subtitle",
+        "grade",
+        "durationMinutes",
+        "layout",
+        "includeCoverPage",
+        "showStudentHeader",
+        "sections",
+        "questionCount",
+        "totalPoints",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedQuestion": {
+      "title": "SharedQuestion",
+      "description": "City-wide shared mathematics question stored with native Firestore maps and zero PII.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the teacher who published this question"
+        },
+        "authorDisplayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Public display name of the contributing teacher"
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional school label shown next to the author"
+        },
+        "grade": {
+          "type": "integer",
+          "enum": [1, 2, 3],
+          "description": "Junior high grade level (1, 2, or 3)"
+        },
+        "unitName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Curriculum unit name"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["knowledge", "thinking"],
+          "description": "Japanese assessment perspective"
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["basic", "standard", "advanced"],
+          "description": "Question difficulty level"
+        },
+        "points": {
+          "type": "integer",
+          "description": "Recommended point allocation (1..50)"
+        },
+        "promptSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Plain-text preview snippet for search and listings"
+        },
+        "question": {
+          "type": "object",
+          "description": "Native QuestionItem map including prompt, diagram, boxedBlock, choices, answer, explanation"
+        },
+        "useCount": {
+          "type": "integer",
+          "description": "Number of times teachers imported this question into a test"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["city"],
+          "description": "Visibility scope for city-wide sharing"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when published"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated"
+        }
+      },
+      "required": [
+        "authorUid",
+        "authorDisplayName",
+        "schoolName",
+        "grade",
+        "unitName",
+        "category",
+        "difficulty",
+        "points",
+        "promptSummary",
+        "question",
+        "useCount",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "TeacherProfile",
+      "description": "Owner-only teacher profile containing private email and school metadata."
+    },
+    "/users/{userId}/tests/{testId}": {
+      "schema": "PrivateTest",
+      "description": "Owner-only cloud backup of a teacher's TestDocument records."
+    },
+    "/shared_questions/{questionId}": {
+      "schema": "SharedQuestion",
+      "description": "City-wide shared mathematics question bank readable by verified teachers, editable/deletable only by the original author."
+    }
+  }
+}

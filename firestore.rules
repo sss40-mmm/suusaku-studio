@@ -1,0 +1,283 @@
+rules_version = '2';
+
+// ===============================================================
+// 数作スタジオ — Hardened Cloud Firestore Security Rules
+// ===============================================================
+// Collections:
+//   /users/{userId}                  -> TeacherProfile (Owner-only PII isolation)
+//   /users/{userId}/tests/{testId}   -> PrivateTest (Owner-only cloud test backup)
+//   /shared_questions/{questionId}   -> SharedQuestion (City-wide shared question bank, zero PII)
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------------
+    // Global Helpers
+    // ---------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // 【任意：教育委員会ドメイン制限】
+    // 特定の学校・教育委員会ドメインのみに限定する場合は、下記のように条件を追加してください。
+    // 例: return isVerified() && request.auth.token.email.matches('.*@edu\\.your-city\\.jp$');
+    function isCityTeacher() {
+      return isVerified();
+    }
+
+    function isOwner(userId) {
+      return isCityTeacher() && request.auth.uid == userId;
+    }
+
+    function hasTeacherProfile(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    // ---------------------------------------------------------------
+    // Domain Validators (Called on BOTH create and update)
+    // ---------------------------------------------------------------
+    function isValidTeacherProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'schoolName', 'email', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'schoolName', 'email', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.schoolName is string && data.schoolName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.email == request.auth.token.email
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateTest(data, userId, testId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'title', 'subtitle', 'grade', 'durationMinutes',
+          'layout', 'includeCoverPage', 'showStudentHeader', 'sections',
+          'questionCount', 'totalPoints', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'title', 'subtitle', 'grade', 'durationMinutes',
+          'layout', 'includeCoverPage', 'showStudentHeader', 'sections',
+          'questionCount', 'totalPoints', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == testId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == userId
+        && data.ownerUid == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.subtitle is string && data.subtitle.size() <= 160
+        && data.grade is int && data.grade in [1, 2, 3]
+        && data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 180
+        && data.layout is string && data.layout in ['A4_PORTRAIT', 'A3_PORTRAIT']
+        && data.includeCoverPage is bool
+        && data.showStudentHeader is bool
+        && data.sections is list && data.sections.size() <= 20
+        && (data.sections.size() == 0 || data.sections[0] is map)
+        && data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 200
+        && data.totalPoints is int && data.totalPoints >= 0 && data.totalPoints <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestionMap(q) {
+      return q is map
+        && q.keys().hasAll([
+          'id', 'recipeId', 'grade', 'unitName', 'category', 'difficulty',
+          'points', 'prompt', 'answer', 'explanation', 'answerBoxSize'
+        ])
+        && q.keys().hasOnly([
+          'id', 'recipeId', 'grade', 'unitName', 'category', 'difficulty',
+          'points', 'prompt', 'diagram', 'diagramLabel', 'boxedBlock',
+          'choices', 'choicesLayout', 'answer', 'explanation',
+          'answerBoxSize', 'generatorOptions'
+        ])
+        && q.id is string && q.id.size() >= 1 && q.id.size() <= 128
+        && q.recipeId is string && q.recipeId.size() >= 1 && q.recipeId.size() <= 64
+        && q.grade is int && q.grade in [1, 2, 3]
+        && q.unitName is string && q.unitName.size() >= 1 && q.unitName.size() <= 60
+        && q.category is string && q.category in ['knowledge', 'thinking']
+        && q.difficulty is string && q.difficulty in ['basic', 'standard', 'advanced']
+        && q.points is int && q.points >= 1 && q.points <= 50
+        && q.prompt is string && q.prompt.size() >= 1 && q.prompt.size() <= 4000
+        && q.answer is string && q.answer.size() <= 2000
+        && q.explanation is string && q.explanation.size() <= 4000
+        && q.answerBoxSize is string && q.answerBoxSize in ['small', 'medium', 'large', 'proof', 'construction']
+        && (!('diagram' in q) || q.diagram is map)
+        && (!('diagramLabel' in q) || (q.diagramLabel is string && q.diagramLabel.size() <= 60))
+        && (!('boxedBlock' in q) || q.boxedBlock is map)
+        && (!('choices' in q) || (q.choices is list && q.choices.size() <= 10 && (q.choices.size() == 0 || q.choices[0] is map)))
+        && (!('choicesLayout' in q) || (q.choicesLayout is string && q.choicesLayout in ['horizontal', 'vertical']))
+        && (!('generatorOptions' in q) || q.generatorOptions is map);
+    }
+
+    function isValidSharedQuestion(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorDisplayName', 'schoolName', 'grade', 'unitName',
+          'category', 'difficulty', 'points', 'promptSummary', 'question',
+          'useCount', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid', 'authorDisplayName', 'schoolName', 'grade', 'unitName',
+          'category', 'difficulty', 'points', 'promptSummary', 'question',
+          'useCount', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorUid)
+        && data.authorDisplayName is string && data.authorDisplayName.size() >= 1 && data.authorDisplayName.size() <= 60
+        && data.schoolName is string && data.schoolName.size() <= 80
+        && data.grade is int && data.grade in [1, 2, 3]
+        && data.unitName is string && data.unitName.size() >= 1 && data.unitName.size() <= 60
+        && data.category is string && data.category in ['knowledge', 'thinking']
+        && data.difficulty is string && data.difficulty in ['basic', 'standard', 'advanced']
+        && data.points is int && data.points >= 1 && data.points <= 50
+        && data.promptSummary is string && data.promptSummary.size() >= 1 && data.promptSummary.size() <= 240
+        && isValidQuestionMap(data.question)
+        && data.useCount is int && data.useCount >= 0 && data.useCount <= 1000000
+        && data.visibility is string && data.visibility == 'city'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------------
+    // /users/{userId} — Owner-only Teacher Profile (PII Isolation)
+    // ---------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidTeacherProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidTeacherProfile(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'schoolName', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // -------------------------------------------------------------
+      // /users/{userId}/tests/{testId} — Owner-only Cloud Test Backup
+      // -------------------------------------------------------------
+      match /tests/{testId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(testId)
+          && existing().ownerUid == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && existing().ownerUid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(testId)
+          && isValidPrivateTest(incoming(), userId, testId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasTeacherProfile(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(testId)
+          && isValidPrivateTest(incoming(), userId, testId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'grade', 'durationMinutes', 'layout',
+            'includeCoverPage', 'showStudentHeader', 'sections',
+            'questionCount', 'totalPoints', 'updatedAt'
+          ])
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasTeacherProfile(userId);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(testId)
+          && existing().ownerUid == request.auth.uid;
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // /shared_questions/{questionId} — City-Wide Shared Math Bank
+    // ---------------------------------------------------------------
+    match /shared_questions/{questionId} {
+      allow get: if isCityTeacher()
+        && isValidId(questionId)
+        && existing().visibility == 'city';
+
+      allow list: if isCityTeacher()
+        && existing().visibility == 'city';
+
+      allow create: if isCityTeacher()
+        && isValidId(questionId)
+        && isValidSharedQuestion(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().useCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && hasTeacherProfile(request.auth.uid);
+
+      // Action 1: Original author updates question content/metadata
+      // Action 2: Verified city teacher increments useCount strictly by +1
+      allow update: if isCityTeacher()
+        && isValidId(questionId)
+        && isValidSharedQuestion(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().authorUid == request.auth.uid
+            && incoming().useCount == existing().useCount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorDisplayName', 'schoolName', 'grade', 'unitName', 'category',
+              'difficulty', 'points', 'promptSummary', 'question', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['useCount', 'updatedAt'])
+            && incoming().useCount == existing().useCount + 1
+          )
+        );
+
+      allow delete: if isCityTeacher()
+        && isValidId(questionId)
+        && existing().authorUid == request.auth.uid;
+    }
+  }
+}
